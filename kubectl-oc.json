@@ -1,0 +1,13 @@
+{
+    "$schema": "https://lnav.org/schemas/config-v1.schema.json",
+    "tuning": {
+        "url-scheme": {
+            "kubectl": {
+                "handler": "kubectl-url-handler"
+            },
+            "oc": {
+                "handler": "kubectl-url-handler"
+            }
+        }
+    }
+}

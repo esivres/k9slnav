@@ -1,0 +1,45 @@
+{
+    "$schema": "https://lnav.org/schemas/format-v1.schema.json",
+    "goslog_log": {
+        "title": "Go slog JSON",
+        "description": "Go log/slog JSON lines (time/level/msg + arbitrary fields)",
+        "json": true,
+        "hide-extra": false,
+        "timestamp-field": "time",
+        "level-field": "level",
+        "body-field": "msg",
+        "level": {
+            "fatal": "FATAL",
+            "error": "ERROR",
+            "warning": "WARN",
+            "info": "INFO",
+            "debug": "DEBUG",
+            "trace": "TRACE"
+        },
+        "line-format": [
+            { "field": "__timestamp__" },
+            " ",
+            { "field": "level", "min-width": 5 },
+            " ",
+            { "field": "msg" }
+        ],
+        "value": {
+            "method": { "kind": "string" },
+            "path": { "kind": "string", "identifier": true },
+            "status": { "kind": "integer", "identifier": true },
+            "dur_ms": { "kind": "integer" },
+            "bytes": { "kind": "integer" },
+            "req_id": { "kind": "string", "identifier": true },
+            "id": { "kind": "string", "identifier": true },
+            "err": { "kind": "string" }
+        },
+        "sample": [
+            {
+                "line": "{\"time\":\"2024-01-15T10:20:30.123456789Z\",\"level\":\"INFO\",\"msg\":\"request\",\"method\":\"POST\",\"path\":\"/api/v1/things\",\"status\":200,\"dur_ms\":17}"
+            },
+            {
+                "line": "{\"time\":\"2024-01-15T10:20:31.000000000Z\",\"level\":\"WARN\",\"msg\":\"apply failed\",\"err\":\"boom\"}"
+            }
+        ]
+    }
+}

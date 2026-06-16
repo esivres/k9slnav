@@ -1,0 +1,51 @@
+# k9s plugin: open the selected resource's logs in lnav via the kubectl:// URL scheme.
+# Install: merge this into ~/.config/k9s/plugins.yaml (k9s loads it on next start).
+#
+# k9s substitutes $CONTEXT / $NAMESPACE / $RESOURCE_NAME / $NAME at launch time,
+# producing e.g. kubectl://my-context/my-namespace/pods/my-pod which the lnav
+# kubectl-url-handler turns into `kubectl --context=... logs --namespace=... pods/...`.
+plugins:
+  lnav-logs:
+    shortCut: Ctrl-L
+    description: "Logs in lnav"
+    # background:false => lnav takes over the terminal; quit with `q` to return to k9s.
+    background: false
+    scopes:
+      - pods
+      - deployments
+      - statefulsets
+      - daemonsets
+      - replicasets
+      - jobs
+    command: lnav
+    args:
+      - kubectl://$CONTEXT/$NAMESPACE/$RESOURCE_NAME/$NAME
+
+  # Same, but a one-shot dump (no --follow) of the last 5000 lines.
+  lnav-logs-dump:
+    shortCut: Shift-L
+    description: "Logs in lnav (dump)"
+    background: false
+    scopes:
+      - pods
+      - deployments
+      - statefulsets
+      - daemonsets
+      - replicasets
+      - jobs
+    command: lnav
+    args:
+      - kubectl://$CONTEXT/$NAMESPACE/$RESOURCE_NAME/$NAME?follow=false&tail=5000
+
+  # Drill into a pod (Enter) to see its containers, then Ctrl-L on a container row
+  # to stream ONLY that container. In the containers view k9s sets $POD to the pod
+  # name and $NAME to the selected container.
+  lnav-container-logs:
+    shortCut: Ctrl-L
+    description: "Container logs in lnav"
+    background: false
+    scopes:
+      - containers
+    command: lnav
+    args:
+      - kubectl://$CONTEXT/$NAMESPACE/pod/$POD?container=$NAME

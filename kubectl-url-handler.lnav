@@ -1,0 +1,57 @@
+#
+# @synopsis: kubectl-url-handler
+# @description: Open kubectl:// and oc:// log URLs of the form
+#               <scheme>://<context>/<namespace>/<resource-type>/<resource-id>[?params]
+#               e.g. kubectl://my-context/my-namespace/pod/my-pod
+#               Supported params: follow=true|false (default true), tail=N (default 2000),
+#               since=<dur>, container=<name>, all-containers=true|false (default true),
+#               timestamps=true|false, previous=true|false, max-log-requests=N
+#
+
+# 1. Decompose the URL: host -> context, path -> /<ns>/<type>/<id>, query -> parameters
+;SELECT jget(u, '/scheme')                      AS k_exe,
+        jget(u, '/host')                         AS k_context,
+        jget(u, '/path')                         AS k_path,
+        jget(u, '/parameters/follow')            AS k_follow,
+        jget(u, '/parameters/container')         AS k_container,
+        jget(u, '/parameters/all-containers')    AS k_all,
+        jget(u, '/parameters/tail')              AS k_tail,
+        jget(u, '/parameters/since')             AS k_since,
+        jget(u, '/parameters/timestamps')        AS k_ts,
+        jget(u, '/parameters/previous')          AS k_prev,
+        jget(u, '/parameters/max-log-requests')  AS k_mlr
+   FROM (SELECT parse_url($1) AS u)
+
+# 2. Split the path into namespace / resource-type / resource-id
+;SELECT jget(p, '/ns')    AS k_ns,
+        jget(p, '/rtype') AS k_rtype,
+        jget(p, '/rid')   AS k_rid
+   FROM (SELECT regexp_match('^/(?<ns>[^/]+)/(?<rtype>[^/]+)/(?<rid>[^/]+)/?$', $k_path) AS p)
+
+# 3. Build individual kubectl flags. An empty string makes the flag disappear.
+;SELECT '--context=' || $k_context AS f_context
+;SELECT CASE WHEN $k_ns IS NOT NULL THEN '--namespace=' || $k_ns ELSE '' END AS f_ns
+;SELECT CASE WHEN lower(coalesce($k_follow, 'true')) IN ('0', 'false', 'no', 'off') THEN '' ELSE '--follow' END AS f_follow
+;SELECT '--tail=' || coalesce($k_tail, '2000') AS f_tail
+;SELECT CASE WHEN $k_since IS NOT NULL THEN '--since=' || $k_since ELSE '' END AS f_since
+;SELECT CASE
+          WHEN $k_container IS NOT NULL THEN '--container=' || $k_container
+          WHEN lower(coalesce($k_all, 'true')) IN ('0', 'false', 'no', 'off') THEN ''
+          ELSE '--all-containers=true'
+        END AS f_containers
+;SELECT CASE WHEN lower(coalesce($k_ts, '')) IN ('1', 'true', 'yes', 'on') THEN '--timestamps=true' ELSE '' END AS f_ts
+;SELECT CASE WHEN lower(coalesce($k_prev, '')) IN ('1', 'true', 'yes', 'on') THEN '--previous' ELSE '' END AS f_prev
+;SELECT CASE WHEN $k_mlr IS NOT NULL THEN '--max-log-requests=' || $k_mlr ELSE '' END AS f_mlr
+;SELECT CASE WHEN $k_rtype IS NOT NULL AND $k_rid IS NOT NULL THEN $k_rtype || '/' || $k_rid ELSE '' END AS f_resource
+
+# 4. Assemble the command, or report a malformed URL.
+;SELECT CASE
+          WHEN $k_context IS NULL OR $f_resource = '' THEN
+            printf(':echo kubectl-url-handler: expected %s://<context>/<namespace>/<type>/<name>, got "%s"', $k_exe, $1)
+          ELSE
+            printf(':sh %s %s logs %s %s %s %s %s %s %s %s %s',
+                   $k_exe, $f_context, $f_ns, $f_follow, $f_tail, $f_since,
+                   $f_containers, $f_ts, $f_prev, $f_mlr, $f_resource)
+        END AS cmd
+
+:eval ${cmd}

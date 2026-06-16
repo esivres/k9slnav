@@ -1,0 +1,38 @@
+{
+    "$schema": "https://lnav.org/schemas/format-v1.schema.json",
+    "springboot_log": {
+        "title": "Spring Boot (logback)",
+        "description": "Spring Boot / logback console pattern: <ts> <LEVEL> <pid> --- [thread] [mdc] logger : msg",
+        "regex": {
+            "std": {
+                "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}[.,]\\d{3}(?:Z|[+-]\\d{2}:?\\d{2})?)\\s+(?<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\\s+(?<pid>\\d+)\\s+---\\s+\\[(?<thread>[^\\]]*)\\]\\s+(?<logger>.+?)\\s+:\\s(?<body>.*)$"
+            }
+        },
+        "level-field": "level",
+        "body-field": "body",
+        "level": {
+            "fatal": "FATAL",
+            "error": "ERROR",
+            "warning": "WARN",
+            "info": "INFO",
+            "debug": "DEBUG",
+            "trace": "TRACE"
+        },
+        "opid-field": "thread",
+        "value": {
+            "level": { "kind": "string" },
+            "pid": { "kind": "integer" },
+            "thread": { "kind": "string", "identifier": true },
+            "logger": { "kind": "string", "identifier": true },
+            "body": { "kind": "string" }
+        },
+        "sample": [
+            {
+                "line": "2024-01-15T10:20:30.123Z  WARN 1 --- [main] com.example.app.MyService                : something happened"
+            },
+            {
+                "line": "2024-01-15T10:20:31.456Z DEBUG 1 --- [pool-1-thread-2] [req-abc] com.example.app.OtherService : did a thing"
+            }
+        ]
+    }
+}
